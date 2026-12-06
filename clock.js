@@ -68,8 +68,10 @@ function updateClock() {
     }
 
     if (currentBlock) {
+        const { hasClass, class: className } = getBlockSettings(currentBlock);
         clock.querySelector('#clock-block').innerText =
-            formatBlockName(currentBlock);
+            formatBlockName(currentBlock) +
+            (hasClass && className ? `: ${className}` : '');
 
         clock.querySelector('#clock-block-time').innerText = `(${convertTime(
             currentBlock.startTime,

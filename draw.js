@@ -185,16 +185,7 @@ function drawRaw() {
 
         for (let blockNum = 0; blockNum < day.blocks.length; blockNum += 1) {
             const block = day.blocks[blockNum];
-            const thisBlockSettings =
-                BlockSettings[
-                    `${block.block}${
-                        block.block === 'Lion' ||
-                        block.block === 'Advisory' ||
-                        block.block === 'WIN'
-                            ? ''
-                            : block.number
-                    }`
-                ];
+            const thisBlockSettings = getBlockSettings(block);
 
             const startPixel = minuteToHeight(
                 timeStringToMinute(block.startTime),

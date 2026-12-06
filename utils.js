@@ -198,6 +198,12 @@ function formatBlockName(block) {
     }
 }
 
+function getBlockSettings(block) {
+    return ['Lion', 'Advisory', 'WIN'].includes(block.block)
+        ? BlockSettings[block.block]
+        : BlockSettings[`${block.block}${block.number}`];
+}
+
 function areBlockSettingsSame(block1, block2) {
     return (
         block1.hasClass === block2.hasClass &&

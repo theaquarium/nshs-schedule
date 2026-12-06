@@ -81,6 +81,15 @@ document.querySelector('.mobile-save-button').addEventListener('click', () => {
     shareCanvas('schedule.png');
 });
 
+document.querySelectorAll('.copy-link-button').forEach((button) => {
+    const label = button.lastElementChild;
+    button.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(location.href);
+        label.innerText = 'Copied!';
+        setTimeout(() => (label.innerText = 'Copy Link'), 2000);
+    });
+});
+
 document.querySelector('#clear-data').addEventListener('click', () => {
     if (confirm('Are you sure you want to clear your data?')) {
         resetData();

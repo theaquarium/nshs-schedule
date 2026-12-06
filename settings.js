@@ -234,9 +234,64 @@ const BlockSettings = {
     },
 };
 
+// The schedule is also kept in the URL hash, so the page's link shares it.
+// Opening someone else's link shows their schedule without overwriting yours.
+let viewingShared = false;
+
+// Links only store what differs from these defaults
+const DefaultUserSettings = JSON.parse(JSON.stringify(UserSettings));
+const DefaultBlockSettings = JSON.parse(JSON.stringify(BlockSettings));
+const blockNames = Object.keys(BlockSettings).filter(
+    (name) => name !== 'version',
+);
+
+// Links store A2 and A3 as changes from A1 and A2, which they usually repeat
+function linkBase(name) {
+    return /^[A-G][23]$/.test(name)
+        ? BlockSettings[`${name[0]}${name[1] - 1}`]
+        : DefaultBlockSettings[name];
+}
+
+function encodeSchedule() {
+    const changes = (settings, base) =>
+        Object.fromEntries(
+            Object.keys(base)
+                .filter((key) => settings[key] !== base[key])
+                .map((key) => [key, settings[key]]),
+        );
+    const blocks = {};
+    for (const name of blockNames) {
+        const blockChanges = changes(BlockSettings[name], linkBase(name));
+        if (Object.keys(blockChanges).length > 0) {
+            blocks[name] = blockChanges;
+        }
+    }
+    const json = JSON.stringify([
+        changes(UserSettings, DefaultUserSettings),
+        blocks,
+    ]);
+    return btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+}
+
+function decodeSchedule(hash) {
+    const [user, blocks] = JSON.parse(
+        new TextDecoder().decode(
+            Uint8Array.from(atob(hash), (c) => c.charCodeAt(0)),
+        ),
+    );
+    Object.assign(UserSettings, DefaultUserSettings, user);
+    for (const name of blockNames) {
+        BlockSettings[name] = { ...linkBase(name), ...blocks[name] };
+    }
+}
+
 function saveData() {
-    localStorage.setItem('user', JSON.stringify(UserSettings));
-    localStorage.setItem('block', JSON.stringify(BlockSettings));
+    history.replaceState(null, '', `#${encodeSchedule()}`);
+
+    if (!viewingShared) {
+        localStorage.setItem('user', JSON.stringify(UserSettings));
+        localStorage.setItem('block', JSON.stringify(BlockSettings));
+    }
 }
 
 function loadData() {
@@ -256,6 +311,13 @@ function loadData() {
         ) {
             Object.assign(BlockSettings, parsedBlock);
         }
+
+        const hash = location.hash.slice(1);
+        if (hash && hash !== encodeSchedule()) {
+            // Set first so a broken link can't overwrite the saved schedule
+            viewingShared = true;
+            decodeSchedule(hash);
+        }
     } catch (e) {
         console.error('Error reading from storage', e);
     }
@@ -264,6 +326,11 @@ function loadData() {
 function resetData() {
     localStorage.removeItem('user');
     localStorage.removeItem('block');
+    history.replaceState(null, '', location.pathname);
 }
 
 loadData();
+saveData();
+
+// Opening another shared link in this tab only changes the hash
+window.addEventListener('hashchange', () => location.reload());
